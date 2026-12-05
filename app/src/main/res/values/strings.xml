@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remote</string>
+    <string name="accessibility_service_label">Remote Device Control</string>
+    <string name="accessibility_service_description">Allows Remote Assistant to capture screenshots when requested by voice or prompt.</string>
+
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="open_full_app">Open full app</string>
+    <string name="microphone">Speak a command</string>
+    <string name="send">Send</string>
+    <string name="prompt_hint">Ask Remote…</string>
+    <string name="greeting">What can I do for you?</string>
+    <string name="greeting_detail">Type, speak, or try one of these.</string>
+    <string name="example_volume">Set volume to 50%</string>
+    <string name="example_alarm">Set an alarm for 7 am</string>
+    <string name="example_app">Open YouTube</string>
+    <string name="example_search">Who was Alan Turing?</string>
+    <string name="engine_missing_banner">Needle 2 is not ready. Tap to set it up.</string>
+
+    <string name="section_engine">Needle 2 engine</string>
+    <string name="download">Download</string>
+    <string name="section_voice">Voice</string>
+    <string name="voice_input">Speech to text (voice input)</string>
+    <string name="spoken_replies">Read replies aloud</string>
+    <string name="section_access">Access</string>
+    <string name="access_permissions">App permissions</string>
+    <string name="access_brightness">Modify system settings</string>
+    <string name="access_screenshot">Screenshots (accessibility)</string>
+    <string name="access_assistant">Default assistant</string>
+    <string name="allow">Allow</string>
+    <string name="open">Open</string>
+    <string name="section_mcp_client">Connect to an MCP server</string>
+    <string name="mcp_url_hint">127.0.0.1:8080/mcp</string>
+    <string name="connect">Connect</string>
+    <string name="section_mcp_server">Phone as MCP server</string>
+    <string name="mcp_server_detail">Lets programs on this phone use its tools. Calls and SMS are excluded.</string>
+    <string name="run_server">Run server</string>
+    <string name="copy_details">Copy URL and token</string>
+    <string name="copied">Copied. Keep the token private.</string>
+</resources>
