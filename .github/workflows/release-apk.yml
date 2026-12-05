@@ -36,6 +36,17 @@ jobs:
       - name: Grant Gradlew execute permission
         run: chmod +x ./gradlew || true
 
+<<<<<<< HEAD
+=======
+      - name: Run unit tests
+        run: |
+          if [ -x ./gradlew ]; then
+            ./gradlew test
+          else
+            gradle test
+          fi
+
+>>>>>>> branch 'main' of https://github.com/prshnnt/android-remote-needle2
       - name: Build Android APK
         run: |
           if [ -x ./gradlew ]; then
