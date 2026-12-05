@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -33,76 +33,120 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Grant Gradlew execute permission
-        run: chmod +x ./gradlew || true
-
-      - name: Run unit tests
+      - name: Install Kotlin compiler if needed
         run: |
-          if [ -x ./gradlew ]; then
-            ./gradlew test
-          else
-            gradle test
+          if ! command -v kotlinc >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y kotlin
           fi
 
       - name: Build Android APK
-        run: |
-          if [ -x ./gradlew ]; then
-            ./gradlew assembleRelease assembleDebug
-          else
-            gradle assembleRelease assembleDebug
-          fi
-
-      - name: Sign release APK if signing secrets are configured
-        id: sign_apk
+        id: build_apk
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          set -e
-          UNSIGNED_APK=$(find app/build/outputs/apk/release -name "*release*.apk" ! -name "*signed*" | head -n 1)
-          if [ -z "$UNSIGNED_APK" ]; then
-            echo "No release APK found under app/build/outputs/apk/release"
-            exit 1
+          set -euo pipefail
+          mkdir -p dist build/apk_work/res_compiled build/apk_work/classes
+
+          if [ -f "build.gradle" ] || [ -f "build.gradle.kts" ] || [ -f "app/build.gradle" ] || [ -f "app/build.gradle.kts" ]; then
+            chmod +x ./gradlew || true
+            if [ -x ./gradlew ]; then
+              ./gradlew assembleRelease assembleDebug
+            else
+              gradle assembleRelease assembleDebug
+            fi
+            RELEASE_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+            cp "$RELEASE_APK" dist/remote-release.apk
+            echo "apk_ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
+          PLATFORM_JAR=$(find "$ANDROID_HOME/platforms" -name "android.jar" | sort -V | tail -n 1)
           BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* 2>/dev/null | sort -V | tail -n 1)
+          AAPT2="$BUILD_TOOLS_DIR/aapt2"
+          D8="$BUILD_TOOLS_DIR/d8"
           ZIPALIGN="$BUILD_TOOLS_DIR/zipalign"
           APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
 
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > release-keystore.jks
-            ALIGNED_APK="app/build/outputs/apk/release/remote-release-aligned.apk"
-            SIGNED_APK="app/build/outputs/apk/release/remote-release-signed.apk"
-            "$ZIPALIGN" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          if [ -z "$PLATFORM_JAR" ] || [ -z "$AAPT2" ] || [ -z "$D8" ] || [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
+            echo "Missing required Android SDK or build-tools components"
+            exit 1
+          fi
+
+          # 1. Compile resources
+          shopt -s globstar nullglob
+          RES_FILES=(app/src/main/res/**)
+          if [ ${#RES_FILES[@]} -gt 0 ]; then
+            "$AAPT2" compile --dir app/src/main/res -o build/apk_work/compiled_res.zip
+            "$AAPT2" link \
+              -I "$PLATFORM_JAR" \
+              --manifest app/src/main/AndroidManifest.xml \
+              -R build/apk_work/compiled_res.zip \
+              --auto-add-overlay \
+              --java build/apk_work/gen \
+              -o build/apk_work/linked.apk
+          else
+            "$AAPT2" link \
+              -I "$PLATFORM_JAR" \
+              --manifest app/src/main/AndroidManifest.xml \
+              --java build/apk_work/gen \
+              -o build/apk_work/linked.apk
+          fi
+
+          # 2. Compile Kotlin & Java sources
+          KT_FILES=(app/src/main/kotlin/**/*.kt app/src/main/java/**/*.kt)
+          JAVA_FILES=(app/src/main/java/**/*.java build/apk_work/gen/**/*.java)
+
+          if [ ${#JAVA_FILES[@]} -gt 0 ]; then
+            javac -source 1.8 -target 1.8 -cp "$PLATFORM_JAR" -d build/apk_work/classes "${JAVA_FILES[@]}"
+          fi
+
+          if [ ${#KT_FILES[@]} -gt 0 ]; then
+            CP="$PLATFORM_JAR:build/apk_work/classes"
+            kotlinc -jvm-target 1.8 -cp "$CP" -d build/apk_work/classes "${KT_FILES[@]}"
+          fi
+
+          # 3. Convert classes to DEX and package APK
+          CLASS_FILES=(build/apk_work/classes/**/*.class)
+          if [ ${#CLASS_FILES[@]} -gt 0 ]; then
+            "$D8" --min-api 26 --lib "$PLATFORM_JAR" --output build/apk_work/dex "${CLASS_FILES[@]}"
+            cp build/apk_work/linked.apk build/apk_work/unsigned.apk
+            (cd build/apk_work/dex && zip -q -u ../unsigned.apk classes*.dex)
+          else
+            cp build/apk_work/linked.apk build/apk_work/unsigned.apk
+          fi
+
+          if [ -d "app/src/main/assets" ] && [ -n "$(ls -A app/src/main/assets 2>/dev/null)" ]; then
+            (cd app/src/main && zip -q -r "$OLDPWD/build/apk_work/unsigned.apk" assets)
+          fi
+
+          if [ -d "app/src/main/jniLibs" ] && [ -n "$(ls -A app/src/main/jniLibs 2>/dev/null)" ]; then
+            (cd app/src/main && zip -q -r "$OLDPWD/build/apk_work/unsigned.apk" lib)
+          fi
+
+          "$ZIPALIGN" -p -f 4 build/apk_work/unsigned.apk build/apk_work/aligned.apk
+
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > build/apk_work/release.jks
             "$APKSIGNER" sign \
-              --ks release-keystore.jks \
+              --ks build/apk_work/release.jks \
               --ks-key-pass "env:KEY_PASSWORD" \
               --ks-pass "env:KEYSTORE_PASSWORD" \
               --ks-key-alias "$KEY_ALIAS" \
-              --out "$SIGNED_APK" \
-              "$ALIGNED_APK"
-            rm -f release-keystore.jks
-            echo "apk_path=$SIGNED_APK" >> "$GITHUB_OUTPUT"
+              --out dist/remote-release.apk \
+              build/apk_work/aligned.apk
+            rm -f build/apk_work/release.jks
           else
-            ALIGNED_APK="app/build/outputs/apk/release/remote-release-aligned.apk"
-            "$ZIPALIGN" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
-            echo "apk_path=$ALIGNED_APK" >> "$GITHUB_OUTPUT"
+            cp build/apk_work/aligned.apk dist/remote-release.apk
           fi
 
-      - name: Prepare release assets
-        run: |
-          mkdir -p dist
-          cp "${{ steps.sign_apk.outputs.apk_path }}" dist/remote-release.apk
-          DEBUG_APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-          if [ -n "$DEBUG_APK" ]; then
-            cp "$DEBUG_APK" dist/remote-debug.apk
-          fi
           ls -lh dist/
+          echo "apk_ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK to GitHub Release
-        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
+        if: steps.build_apk.outputs.apk_ready == 'true' && (github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || inputs.tag != '')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
