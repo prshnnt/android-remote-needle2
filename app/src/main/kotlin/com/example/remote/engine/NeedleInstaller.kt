@@ -8,11 +8,11 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Finds, verifies and downloads the Needle 2 executable. */
+/** Finds, verifies and downloads the Needle engine (prefers in-process JNI over CLI exec). */
 class NeedleInstaller(private val context: Context) {
 
     sealed class Status {
-        data class Ready(val binary: File) : Status()
+        data class Ready(val binary: File? = null, val isNative: Boolean = false) : Status()
         object Missing : Status()
         data class Incompatible(val reason: String) : Status()
     }
@@ -23,6 +23,17 @@ class NeedleInstaller(private val context: Context) {
     private val downloaded: File
         get() = File(workDir, "needle")
 
+    private val downloadedModel: File
+        get() = File(workDir, NeedleNative.BUNDLED_MODEL_ASSET)
+
+    private val hasBundledModel: Boolean by lazy {
+        try {
+            context.assets.list("")?.contains(NeedleNative.BUNDLED_MODEL_ASSET) == true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     @Volatile
     private var blockedReason: String? = null
 
@@ -31,6 +42,10 @@ class NeedleInstaller(private val context: Context) {
         private set
 
     fun status(): Status {
+        if (NeedleNative.isLibraryLoaded && (hasBundledModel || downloadedModel.exists())) {
+            return Status.Ready(binary = null, isNative = true)
+        }
+
         blockedReason?.let { return Status.Incompatible(it) }
 
         val bundled = File(context.applicationInfo.nativeLibraryDir, "libneedle_bin.so")
@@ -46,7 +61,13 @@ class NeedleInstaller(private val context: Context) {
         if (!binary.canExecute()) {
             return Status.Incompatible("Android will not let Needle 2 run on this phone.")
         }
-        return Status.Ready(binary)
+        return Status.Ready(binary = binary, isNative = false)
+    }
+
+    /** Loads the bundled or downloaded .cact model into the in-process JNI engine. */
+    fun ensureNativeLoaded(): String? {
+        val externalFile = downloadedModel.takeIf { it.exists() }
+        return NeedleNative.ensureLoaded(context, externalFile)
     }
 
     /** Remembers that Android refused to start the binary. */

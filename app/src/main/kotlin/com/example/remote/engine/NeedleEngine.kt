@@ -8,24 +8,42 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-/** Runs one prompt through the Needle 2 command line. */
+/** Runs one prompt through Needle (in-process JNI preferred, CLI fallback). */
 class NeedleEngine(val installer: NeedleInstaller) {
 
     /** Blocking; call from a background thread. One at a time: both screens share the work files. */
     @Synchronized
     fun infer(prompt: String, tools: JSONArray): NeedleResult {
-        val binary = when (val status = installer.status()) {
-            is NeedleInstaller.Status.Ready -> status.binary
+        val ready = when (val status = installer.status()) {
+            is NeedleInstaller.Status.Ready -> status
             is NeedleInstaller.Status.Incompatible -> return NeedleResult(error = "App is incompatible: ${status.reason}")
             NeedleInstaller.Status.Missing ->
                 return NeedleResult(error = "Needle 2 is not installed. Open Settings and download it.")
         }
 
-        val result = try {
-            NeedleParser.parse(run(binary, prompt, tools))
-        } catch (e: IOException) {
-            return NeedleResult(error = "Could not run Needle 2: ${e.message}")
+        val rawOutput = if (ready.isNative) {
+            val loadError = installer.ensureNativeLoaded()
+            if (loadError != null) {
+                return NeedleResult(error = "Could not load Needle model: $loadError")
+            }
+            val toolIndexPath = File(installer.workDir, "tools.idx").absolutePath
+            NeedleNative.infer(
+                systemPrompt = systemFacts(),
+                toolsJson = tools.toString(),
+                toolIndexPath = toolIndexPath,
+                prompt = prompt
+            )
+        } else {
+            val binary = ready.binary
+                ?: return NeedleResult(error = "Needle binary is missing.")
+            try {
+                run(binary, prompt, tools)
+            } catch (e: IOException) {
+                return NeedleResult(error = "Could not run Needle 2: ${e.message}")
+            }
         }
+
+        val result = NeedleParser.parse(rawOutput)
 
         return if (result.functionCalls.isNotEmpty() && result.confidence < MIN_CONFIDENCE) {
             result.copy(functionCalls = emptyList(), reasoning = "I'm not sure what you meant. Please rephrase.")
