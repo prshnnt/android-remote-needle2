@@ -2,106 +2,198 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
-    android:orientation="vertical">
+    android:background="@color/surface"
+    android:orientation="vertical"
+    android:paddingLeft="20dp"
+    android:paddingTop="20dp"
+    android:paddingRight="20dp"
+    android:paddingBottom="16dp">
 
+    <!-- Top Contextual Header -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="8dp">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="4dp">
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            style="@style/Widget.App.IconButton"
-            android:contentDescription="@string/back"
-            android:src="@drawable/ic_back"
-            android:tint="@color/text_primary" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                style="@style/Widget.App.IconButton"
+                android:contentDescription="@string/back"
+                android:src="@drawable/ic_back"
+                android:tint="@color/on_surface_variant" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/tvSettingsVersion"
+                style="@style/TextAppearance.App.MonoSm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Remote · Needle 3" />
+        </LinearLayout>
 
         <TextView
-            android:layout_width="wrap_content"
+            style="@style/TextAppearance.App.DisplayMobile"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="@string/settings"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="12dp"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:text="@string/settings" />
     </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_marginTop="20dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingBottom="16dp">
 
-            <LinearLayout style="@style/Widget.App.Card">
+            <!-- Section 1: Permissions & Voice Controls -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp">
 
                 <TextView
+                    style="@style/TextAppearance.App.LabelLg"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/section_permissions" />
+
+                <TextView
+                    style="@style/TextAppearance.App.MonoSm"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/section_engine"
-                    android:textAppearance="@style/TextAppearance.App.Section" />
-
-                <TextView
-                    android:id="@+id/tvEngineState"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textAppearance="@style/TextAppearance.App.Body" />
-
-                <ProgressBar
-                    android:id="@+id/progressDownload"
-                    style="@android:style/Widget.Material.ProgressBar.Horizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:max="100"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/btnDownload"
-                    style="@style/Widget.App.Button"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/download" />
+                    android:text="7 controls" />
             </LinearLayout>
 
-            <LinearLayout style="@style/Widget.App.Card">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_bubble_reply"
+                android:divider="@drawable/divider_outline_30"
+                android:orientation="vertical"
+                android:showDividers="middle">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/section_voice"
-                    android:textAppearance="@style/TextAppearance.App.Section" />
-
-                <Switch
-                    android:id="@+id/switchVoiceInput"
+                <!-- Voice Input Switch Row -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/voice_input"
-                    android:textColor="@color/text_primary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
 
-                <Switch
-                    android:id="@+id/switchSpokenReplies"
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_circle_icon_high"
+                        android:contentDescription="@null"
+                        android:padding="10dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_mic"
+                        android:tint="@color/primary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/TextAppearance.App.TitleMd"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/voice_input" />
+
+                        <TextView
+                            android:id="@+id/tvVoiceInputState"
+                            style="@style/TextAppearance.App.MonoSm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/voice_input_sub"
+                            android:textColor="@color/secondary" />
+                    </LinearLayout>
+
+                    <Switch
+                        android:id="@+id/switchVoiceInput"
+                        style="@style/Widget.App.Switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <!-- Spoken Replies Switch Row -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/spoken_replies"
-                    android:textColor="@color/text_primary" />
-            </LinearLayout>
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
 
-            <LinearLayout style="@style/Widget.App.Card">
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_circle_icon_high"
+                        android:contentDescription="@null"
+                        android:padding="10dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_volume"
+                        android:tint="@color/secondary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/section_access"
-                    android:textAppearance="@style/TextAppearance.App.Section" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/TextAppearance.App.TitleMd"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/spoken_replies" />
+
+                        <TextView
+                            android:id="@+id/tvSpokenRepliesState"
+                            style="@style/TextAppearance.App.MonoSm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/spoken_replies_sub"
+                            android:textColor="@color/secondary" />
+                    </LinearLayout>
+
+                    <Switch
+                        android:id="@+id/switchSpokenReplies"
+                        style="@style/Widget.App.Switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
 
                 <include
                     android:id="@+id/rowPermissions"
@@ -124,23 +216,159 @@
                     layout="@layout/row_setting" />
             </LinearLayout>
 
-            <LinearLayout style="@style/Widget.App.Card">
+            <!-- Section 2: Activity History -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    style="@style/TextAppearance.App.LabelLg"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/section_shortcuts"
-                    android:textAppearance="@style/TextAppearance.App.Section" />
+                    android:layout_weight="1"
+                    android:text="@string/section_history" />
 
                 <TextView
+                    android:id="@+id/tvHistoryCount"
+                    style="@style/TextAppearance.App.MonoSm"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/shortcuts_detail"
-                    android:textAppearance="@style/TextAppearance.App.Body" />
+                    android:text="0 executions" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvNoHistory"
+                style="@style/TextAppearance.App.BodyMd"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_bubble_reply"
+                android:padding="16dp"
+                android:text="@string/no_history" />
+
+            <LinearLayout
+                android:id="@+id/historyContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical" />
+
+            <!-- Section 3: Needle Engine -->
+            <TextView
+                style="@style/TextAppearance.App.LabelLg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:paddingLeft="4dp"
+                android:text="@string/section_engine" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_bubble_reply"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_circle_icon_high"
+                        android:contentDescription="@null"
+                        android:padding="10dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_check_circle"
+                        android:tint="@color/secondary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/TextAppearance.App.TitleMd"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/section_engine" />
+
+                        <TextView
+                            android:id="@+id/tvEngineState"
+                            style="@style/TextAppearance.App.MonoSm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvEngineBadge"
+                        style="@style/TextAppearance.App.LabelSm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_badge_success"
+                        android:paddingLeft="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingRight="12dp"
+                        android:paddingBottom="4dp"
+                        android:text="Ready"
+                        android:textColor="@color/on_secondary_container" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/progressDownload"
+                    style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:max="100"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/btnDownload"
+                    style="@style/Widget.App.Button"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/download" />
+            </LinearLayout>
+
+            <!-- Section 4: Name Shortcuts -->
+            <TextView
+                style="@style/TextAppearance.App.LabelLg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:paddingLeft="4dp"
+                android:text="@string/section_shortcuts" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_bubble_reply"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/TextAppearance.App.BodyMd"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/shortcuts_detail" />
 
                 <EditText
                     android:id="@+id/etAliases"
+                    style="@style/TextAppearance.App.BodyMd"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -148,18 +376,17 @@
                     android:gravity="top|start"
                     android:hint="@string/shortcuts_hint"
                     android:inputType="textMultiLine|textNoSuggestions"
-                    android:minHeight="112dp"
+                    android:minHeight="104dp"
                     android:padding="16dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textColor="@color/on_surface"
+                    android:textColorHint="@color/on_surface_variant" />
 
                 <TextView
                     android:id="@+id/tvAliasState"
+                    style="@style/TextAppearance.App.MonoSm"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textAppearance="@style/TextAppearance.App.Body" />
+                    android:layout_marginTop="8dp" />
 
                 <TextView
                     android:id="@+id/btnSaveAliases"
@@ -168,30 +395,43 @@
                     android:text="@string/save" />
             </LinearLayout>
 
-            <LinearLayout style="@style/Widget.App.Card">
+            <!-- Section 5: MCP Client & Local Server -->
+            <TextView
+                style="@style/TextAppearance.App.LabelLg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:paddingLeft="4dp"
+                android:text="@string/section_mcp_client" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/section_mcp_client"
-                    android:textAppearance="@style/TextAppearance.App.Section" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_bubble_reply"
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <EditText
                     android:id="@+id/etMcpUrl"
+                    style="@style/TextAppearance.App.BodyMd"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_input"
                     android:hint="@string/mcp_url_hint"
                     android:inputType="textUri"
                     android:minHeight="48dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
+                    android:textColor="@color/on_surface"
+                    android:textColorHint="@color/on_surface_variant" />
 
                 <TextView
                     android:id="@+id/tvMcpState"
+                    style="@style/TextAppearance.App.MonoSm"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.App.Body" />
+                    android:layout_marginTop="8dp" />
 
                 <TextView
                     android:id="@+id/btnConnect"
@@ -200,34 +440,55 @@
                     android:text="@string/connect" />
             </LinearLayout>
 
-            <LinearLayout style="@style/Widget.App.Card">
+            <TextView
+                style="@style/TextAppearance.App.LabelLg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:paddingLeft="4dp"
+                android:text="@string/section_mcp_server" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_bubble_reply"
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <TextView
+                    style="@style/TextAppearance.App.BodyMd"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/section_mcp_server"
-                    android:textAppearance="@style/TextAppearance.App.Section" />
+                    android:text="@string/mcp_server_detail" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/mcp_server_detail"
-                    android:textAppearance="@style/TextAppearance.App.Body" />
-
-                <Switch
-                    android:id="@+id/switchServer"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/run_server"
-                    android:textColor="@color/text_primary" />
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextAppearance.App.TitleMd"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/run_server" />
+
+                    <Switch
+                        android:id="@+id/switchServer"
+                        style="@style/Widget.App.Switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvServerDetails"
+                    style="@style/TextAppearance.App.MonoSm"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.App.Body"
+                    android:layout_marginTop="8dp"
                     android:textIsSelectable="true" />
 
                 <TextView

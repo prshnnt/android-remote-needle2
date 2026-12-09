@@ -3,6 +3,7 @@ package com.example.remote.agent
 import com.example.remote.engine.NeedleEngine
 import com.example.remote.engine.ToolCall
 import com.example.remote.mcp.McpLocalhostClient
+import com.example.remote.media.ActivityLog
 import com.example.remote.media.MediaItem
 import com.example.remote.media.MediaLog
 import com.example.remote.tools.DeviceToolExecutor
@@ -24,7 +25,8 @@ class RemoteAgentController(
     private val engine: NeedleEngine,
     private val mcpClient: McpLocalhostClient,
     private val deviceExecutor: DeviceToolExecutor,
-    private val mediaLog: MediaLog
+    private val mediaLog: MediaLog,
+    private val activityLog: ActivityLog? = null
 ) {
 
     /**
@@ -75,13 +77,42 @@ class RemoteAgentController(
         } else {
             deviceExecutor.confirmation(call.name, call.arguments)
         }
-        if (question != null && !confirm(question)) return "Cancelled ${call.name}."
+        if (question != null && !confirm(question)) {
+            val msg = "Cancelled ${call.name}."
+            activityLog?.record(call.name, formatTitle(call), msg, status = "Cancelled", isSuccess = false)
+            return msg
+        }
 
-        if (!isMcp) return deviceExecutor.execute(call.name, call.arguments)
+        if (!isMcp) {
+            val output = deviceExecutor.execute(call.name, call.arguments)
+            val ok = !output.startsWith("Could not") && !output.startsWith("Failed") && !output.startsWith("Error")
+            activityLog?.record(call.name, formatTitle(call), output, status = if (ok) "Done" else "Failed", isSuccess = ok)
+            return output
+        }
         return mcpClient.callTool(call.name, call.arguments).fold(
-            onSuccess = { it },
-            onFailure = { "MCP ${call.name} failed: ${it.message}" }
+            onSuccess = {
+                activityLog?.record(call.name, formatTitle(call), it, status = "Done", isSuccess = true)
+                it
+            },
+            onFailure = {
+                val msg = "MCP ${call.name} failed: ${it.message}"
+                activityLog?.record(call.name, formatTitle(call), msg, status = "Failed", isSuccess = false)
+                msg
+            }
         )
+    }
+
+    private fun formatTitle(call: ToolCall): String {
+        val label = call.name.split('_').joinToString(" ") { part ->
+            part.replaceFirstChar { it.uppercaseChar() }
+        }
+        val argHint = call.arguments.optString("target")
+            .ifBlank { call.arguments.optString("recipient") }
+            .ifBlank { call.arguments.optString("app_name") }
+            .ifBlank { call.arguments.optString("query") }
+            .ifBlank { call.arguments.optString("section") }
+            .ifBlank { if (call.arguments.has("level")) "${call.arguments.optInt("level")}%" else "" }
+        return if (argHint.isNotBlank()) "$label · $argHint" else label
     }
 
     private companion object {

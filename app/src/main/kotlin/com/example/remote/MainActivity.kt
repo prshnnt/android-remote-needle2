@@ -3,13 +3,13 @@ package com.example.remote
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.TextView
 import com.example.remote.engine.NeedleInstaller
 import com.example.remote.ui.AppPermissions
+import com.example.remote.ui.AssistActivity
 import com.example.remote.ui.PromptActivity
 import com.example.remote.ui.SettingsActivity
 
-/** The full prompt screen, opened from the launcher. */
+/** The full Command Mode & Quick Actions screen, opened from the launcher. */
 class MainActivity : PromptActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,13 +17,24 @@ class MainActivity : PromptActivity() {
         setContentView(R.layout.activity_main)
         bindPromptViews()
 
+        findViewById<View>(R.id.btnVoiceOverlay).setOnClickListener {
+            startActivity(Intent(this, AssistActivity::class.java))
+        }
         findViewById<View>(R.id.btnSettings).setOnClickListener { openAppSettings() }
         findViewById<View>(R.id.tvBanner).setOnClickListener { openAppSettings() }
-        for (id in intArrayOf(
-            R.id.exampleVolume, R.id.exampleAlarm, R.id.exampleApp, R.id.exampleSearch, R.id.exampleCaptures
-        )) {
-            val chip = findViewById<TextView>(id)
-            chip.setOnClickListener { submit(chip.text.toString()) }
+
+        val quickTiles = mapOf(
+            R.id.tileAlarm to R.string.tile_alarm_cmd,
+            R.id.tileVolume to R.string.tile_volume_cmd,
+            R.id.tileApp to R.string.tile_app_cmd,
+            R.id.tilePhoto to R.string.tile_photo_cmd,
+            R.id.tileCaptures to R.string.tile_captures_cmd,
+            R.id.tileSearch to R.string.tile_search_cmd
+        )
+        for ((viewId, cmdRes) in quickTiles) {
+            findViewById<View>(viewId).setOnClickListener {
+                submit(getString(cmdRes))
+            }
         }
 
         if (savedInstanceState == null) {

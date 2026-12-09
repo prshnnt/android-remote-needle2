@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.remote.engine.NeedleEngine
 import com.example.remote.engine.NeedleInstaller
 import com.example.remote.matching.AliasStore
+import com.example.remote.media.ActivityLog
 import com.example.remote.media.MediaLog
 import com.example.remote.speech.SpeechVocabulary
 import com.example.remote.mcp.McpLocalhostClient
@@ -24,6 +25,7 @@ class RemoteRuntime private constructor(context: Context) {
     val installer = NeedleInstaller(context)
     val aliases = AliasStore(prefs)
     val mediaLog = MediaLog(context)
+    val activityLog = ActivityLog(context)
     val executor = DeviceToolExecutor(context, aliases, mediaLog)
     val vocabulary = SpeechVocabulary(context, aliases)
     val speaker = Speaker(context)
@@ -31,7 +33,7 @@ class RemoteRuntime private constructor(context: Context) {
     val mcpClient = McpLocalhostClient(
         prefs.getString("mcp_url", null) ?: McpLocalhostClient.DEFAULT_ENDPOINT
     )
-    val controller = RemoteAgentController(NeedleEngine(installer), mcpClient, executor, mediaLog)
+    val controller = RemoteAgentController(NeedleEngine(installer), mcpClient, executor, mediaLog, activityLog)
 
     val serverToken: String = prefs.getString("server_token", null)
         ?: UUID.randomUUID().toString().replace("-", "").also {

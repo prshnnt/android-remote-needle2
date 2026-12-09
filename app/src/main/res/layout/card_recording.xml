@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_card"
+    android:background="@drawable/bg_card_high"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -18,36 +18,34 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:text="●"
-            android:textColor="@color/error_text"
+            android:textColor="@color/error"
             android:textSize="14sp" />
 
         <TextView
             android:id="@+id/recTitle"
+            style="@style/TextAppearance.App.TitleMd"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/recording_active"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:text="@string/recording_active" />
 
         <TextView
             android:id="@+id/recTime"
+            style="@style/TextAppearance.App.MonoSm"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="monospace"
             android:text="00:00"
-            android:textColor="@color/accent"
-            android:textSize="22sp" />
+            android:textColor="@color/secondary"
+            android:textSize="16sp" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/recHint"
+        style="@style/TextAppearance.App.BodyMd"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="@string/recording_hint"
-        android:textAppearance="@style/TextAppearance.App.Body" />
+        android:text="@string/recording_hint" />
 
     <LinearLayout
         android:id="@+id/recButtons"

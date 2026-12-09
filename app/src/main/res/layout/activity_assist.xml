@@ -1,145 +1,250 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
+    <!-- Tap outside overlay sheet to dismiss -->
     <View
         android:id="@+id/scrim"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#66000000"
+        android:layout_height="match_parent"
+        android:background="@color/scrim_overlay"
         android:contentDescription="@string/close" />
 
-    <FrameLayout
+    <!-- Floating Voice Assistant Overlay Container -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#66000000">
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:background="@color/surface"
+        android:orientation="vertical"
+        android:paddingLeft="20dp"
+        android:paddingTop="20dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="20dp">
 
+        <!-- Top Ambient Status Pill & Spoken Transcript -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_sheet"
             android:orientation="vertical"
-            android:paddingBottom="8dp">
+            android:paddingTop="4dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="20dp"
-                android:paddingTop="4dp"
-                android:paddingRight="8dp">
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_status"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingRight="12dp"
+                    android:paddingBottom="6dp">
+
+                    <View
+                        android:id="@+id/listeningDot"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_dot_slate" />
+
+                    <TextView
+                        android:id="@+id/listeningStatus"
+                        style="@style/TextAppearance.App.LabelSm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/ambient_listening"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:id="@+id/tvToolCount"
+                    style="@style/TextAppearance.App.MonoSm"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/app_name"
-                    android:textColor="@color/primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:layout_marginEnd="10dp"
+                    android:text="Needle 3" />
 
                 <ImageButton
                     android:id="@+id/btnExpand"
-                    style="@style/Widget.App.IconButton"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_circle_icon_high"
                     android:contentDescription="@string/open_full_app"
+                    android:padding="8dp"
+                    android:scaleType="centerInside"
                     android:src="@drawable/ic_expand"
-                    android:tint="@color/text_secondary" />
-
-                <ImageButton
-                    android:id="@+id/btnClose"
-                    style="@style/Widget.App.IconButton"
-                    android:contentDescription="@string/close"
-                    android:src="@drawable/ic_close"
-                    android:tint="@color/text_secondary" />
+                    android:tint="@color/on_surface_variant" />
             </LinearLayout>
 
-            <com.example.remote.ui.MaxHeightScrollView
-                android:id="@+id/scrollChat"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="16dp">
-
-                    <TextView
-                        android:id="@+id/emptyState"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:paddingTop="4dp"
-                        android:paddingBottom="12dp"
-                        android:text="@string/greeting"
-                        android:textColor="@color/text_primary"
-                        android:textSize="22sp" />
-
-                    <LinearLayout
-                        android:id="@+id/messages"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-                </LinearLayout>
-            </com.example.remote.ui.MaxHeightScrollView>
-
             <TextView
-                android:id="@+id/tvStatus"
+                android:id="@+id/tvSpokenTranscript"
+                style="@style/TextAppearance.App.DisplayMobile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingLeft="24dp"
-                android:paddingRight="24dp"
-                android:paddingBottom="4dp"
-                android:textColor="@color/accent"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                android:layout_marginTop="12dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:text="@string/overlay_prompt_default" />
+        </LinearLayout>
+
+        <!-- Central Organic Pulsing Orb & Dynamic Tool Execution Cards -->
+        <com.example.remote.ui.MaxHeightScrollView
+            android:id="@+id/scrollChat"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="12dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginRight="12dp"
-                android:background="@drawable/bg_input"
-                android:gravity="bottom"
-                android:orientation="horizontal"
-                android:padding="4dp">
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingTop="16dp"
+                android:paddingBottom="12dp">
 
-                <EditText
-                    android:id="@+id/etPrompt"
-                    android:layout_width="0dp"
+                <com.example.remote.ui.VoiceOrbView
+                    android:id="@+id/voiceOrb"
+                    android:layout_width="144dp"
+                    android:layout_height="144dp"
+                    android:layout_marginBottom="20dp"
+                    android:contentDescription="@string/microphone" />
+
+                <TextView
+                    android:id="@+id/emptyState"
+                    style="@style/TextAppearance.App.BodyMd"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@null"
-                    android:hint="@string/prompt_hint"
-                    android:imeOptions="actionSend"
-                    android:inputType="textCapSentences"
-                    android:minHeight="48dp"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="8dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_secondary"
-                    android:textSize="16sp" />
+                    android:gravity="center"
+                    android:text="@string/greeting_detail" />
+
+                <LinearLayout
+                    android:id="@+id/messages"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </com.example.remote.ui.MaxHeightScrollView>
+
+        <TextView
+            android:id="@+id/tvStatus"
+            style="@style/TextAppearance.App.MonoSm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingBottom="8dp"
+            android:textColor="@color/secondary"
+            android:visibility="gone" />
+
+        <!-- Expandable Keyboard Input Bar (toggled by keyboard dock button) -->
+        <LinearLayout
+            android:id="@+id/overlayInputBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_input"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="12dp"
+            android:paddingTop="6dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="6dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/etPrompt"
+                style="@style/TextAppearance.App.BodyMd"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/prompt_hint"
+                android:imeOptions="actionSend"
+                android:inputType="textCapSentences"
+                android:minHeight="40dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:textColor="@color/on_surface"
+                android:textColorHint="@color/on_surface_variant" />
+
+            <ImageButton
+                android:id="@+id/btnSend"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_circle_primary"
+                android:contentDescription="@string/send"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_arrow_up"
+                android:tint="@color/on_primary" />
+        </LinearLayout>
+
+        <!-- Minimal Bottom Voice Dock -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="4dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_dock"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="12dp"
+                android:paddingTop="8dp"
+                android:paddingRight="12dp"
+                android:paddingBottom="8dp">
+
+                <ImageButton
+                    android:id="@+id/btnToggleKeyboard"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_circle_icon"
+                    android:contentDescription="@string/toggle_keyboard"
+                    android:padding="11dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_keyboard"
+                    android:tint="@color/on_surface_variant" />
 
                 <ImageButton
                     android:id="@+id/btnMic"
-                    style="@style/Widget.App.IconButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginLeft="12dp"
+                    android:layout_marginRight="12dp"
+                    android:background="@drawable/bg_circle_primary"
                     android:contentDescription="@string/microphone"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
                     android:src="@drawable/ic_mic"
-                    android:tint="@color/text_primary" />
+                    android:tint="@color/on_primary" />
 
                 <ImageButton
-                    android:id="@+id/btnSend"
-                    style="@style/Widget.App.IconButton"
-                    android:contentDescription="@string/send"
-                    android:src="@drawable/ic_send"
-                    android:tint="@color/primary" />
+                    android:id="@+id/btnClose"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_circle_icon"
+                    android:contentDescription="@string/close"
+                    android:padding="11dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_close"
+                    android:tint="@color/on_surface_variant" />
             </LinearLayout>
-        </LinearLayout>
-    </FrameLayout>
-</LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

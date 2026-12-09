@@ -1,17 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#FF8AB4F8</color>
-    <color name="on_primary">#FF0D141F</color>
-    <color name="accent">#FF7CE8C6</color>
-    <color name="background">#FF131314</color>
-    <color name="surface">#FF1E1F22</color>
-    <color name="surface_high">#FF2B2C30</color>
-    <color name="outline">#FF3C4043</color>
-    <color name="user_bubble">#FF2D4263</color>
+    <!-- M3 Tonal Dark Palette (Slate / Sage / Sky) -->
+    <color name="slate_pulse">#FF7CA1C4</color>
+    <color name="sage_verified">#FF8FB9A8</color>
+
+    <color name="primary">#FFA5CAEF</color>
+    <color name="on_primary">#FF033351</color>
+    <color name="primary_container">#FF7CA1C4</color>
+    <color name="primary_container_25">#407CA1C4</color>
+    <color name="on_primary_container">#FF0A3755</color>
+
+    <color name="secondary">#FFA5D0BE</color>
+    <color name="on_secondary">#FF0D372B</color>
+    <color name="secondary_container">#FF264E41</color>
+    <color name="on_secondary_container">#FF94BEAD</color>
+
+    <color name="tertiary">#FFF0BD81</color>
+    <color name="on_tertiary">#FF462A00</color>
+
+    <color name="error">#FFFFB4AB</color>
+    <color name="on_error">#FF690005</color>
+
+    <color name="surface">#FF111418</color>
+    <color name="surface_container_lowest">#FF0B0E12</color>
+    <color name="surface_container_low">#FF191C20</color>
+    <color name="surface_container">#FF1D2024</color>
+    <color name="surface_container_high">#FF272A2E</color>
+    <color name="surface_container_highest">#FF323539</color>
+
+    <color name="on_surface">#FFE1E2E8</color>
+    <color name="on_surface_variant">#FFC2C7CE</color>
+    <color name="outline">#FF8C9198</color>
+    <color name="outline_variant">#FF42474D</color>
+    <color name="outline_variant_40">#6642474D</color>
+    <color name="outline_variant_50">#8042474D</color>
+    <color name="outline_variant_30">#4D42474D</color>
+
+    <color name="orb_ring_stroke">#4DA5CAEF</color>
+    <color name="orb_ring_fill">#0DA5CAEF</color>
+    <color name="orb_core_stroke">#66A5CAEF</color>
+    <color name="scrim_overlay">#CC0B0E12</color>
+
+    <!-- Legacy aliases for backward compatibility -->
+    <color name="accent">#FFA5D0BE</color>
+    <color name="background">#FF111418</color>
+    <color name="surface_high">#FF272A2E</color>
+    <color name="user_bubble">#FF272A2E</color>
     <color name="error_bubble">#FF3B2524</color>
-    <color name="error_text">#FFF28B82</color>
-    <color name="text_primary">#FFE8EAED</color>
-    <color name="text_secondary">#FF9AA0A6</color>
-    <color name="ripple">#33FFFFFF</color>
-    <color name="ic_launcher_background">#FF131314</color>
+    <color name="error_text">#FFFFB4AB</color>
+    <color name="text_primary">#FFE1E2E8</color>
+    <color name="text_secondary">#FFC2C7CE</color>
+    <color name="ripple">#26A5CAEF</color>
+    <color name="ic_launcher_background">#FF111418</color>
 </resources>

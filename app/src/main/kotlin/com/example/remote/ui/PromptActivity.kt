@@ -137,8 +137,12 @@ abstract class PromptActivity : Activity(), SpeechInput.Listener {
         }
     }
 
+    protected open fun updateMicTint(listening: Boolean) {
+        btnMic.imageTintList = getColorStateList(if (listening) R.color.secondary else R.color.on_surface_variant)
+    }
+
     override fun onSpeechStatus(status: String?) {
-        btnMic.imageTintList = getColorStateList(if (status == null) R.color.text_primary else R.color.accent)
+        updateMicTint(status != null)
         showStatus(status)
         if (status == null) onVoiceSessionFinished()
     }

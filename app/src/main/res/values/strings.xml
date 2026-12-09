@@ -9,27 +9,72 @@
     <string name="close">Close</string>
     <string name="open_full_app">Open full app</string>
     <string name="microphone">Speak a command</string>
-    <string name="send">Send</string>
-    <string name="prompt_hint">Ask Remote…</string>
+    <string name="toggle_keyboard">Switch to keyboard input</string>
+    <string name="voice_overlay">Open voice overlay</string>
+    <string name="send">Run command</string>
+    <string name="prompt_hint">Type a command or ask…</string>
+
+    <!-- Voice Overlay Strings -->
+    <string name="ambient_listening">Ambient listening</string>
+    <string name="listening_paused">Listening paused</string>
+    <string name="overlay_prompt_default">How can I help you?</string>
+    <string name="tools_count_fmt">%d tools</string>
+
+    <!-- Chat & Quick Actions Strings -->
+    <string name="command_mode">Command mode</string>
+    <string name="quick_commands">Quick commands</string>
+    <string name="frequent_tools">Frequent tools</string>
+    <string name="six_actions">6 actions</string>
     <string name="greeting">What can I do for you?</string>
-    <string name="greeting_detail">Type, speak, or try one of these.</string>
+    <string name="greeting_detail">Type, speak, or tap a quick action below.</string>
+
+    <string name="tile_alarm_title">Set Alarm</string>
+    <string name="tile_alarm_sub">07:00 · Alarm</string>
+    <string name="tile_alarm_cmd">Set an alarm for 7:00 AM</string>
+
+    <string name="tile_volume_title">Set Volume</string>
+    <string name="tile_volume_sub">50% · Media</string>
+    <string name="tile_volume_cmd">Set volume to 50%</string>
+
+    <string name="tile_app_title">Open YouTube</string>
+    <string name="tile_app_sub">Launch app</string>
+    <string name="tile_app_cmd">Open YouTube</string>
+
+    <string name="tile_photo_title">Take Photo</string>
+    <string name="tile_photo_sub">Quick capture</string>
+    <string name="tile_photo_cmd">Take a photo</string>
+
+    <string name="tile_captures_title">My Captures</string>
+    <string name="tile_captures_sub">Photos · Audio</string>
+    <string name="tile_captures_cmd">Show my captures</string>
+
+    <string name="tile_search_title">Web Search</string>
+    <string name="tile_search_sub">Ask anything</string>
+    <string name="tile_search_cmd">Who was Alan Turing?</string>
+
     <string name="example_volume">Set volume to 50%</string>
     <string name="example_alarm">Set an alarm for 7 am</string>
     <string name="example_app">Open YouTube</string>
     <string name="example_search">Who was Alan Turing?</string>
-    <string name="engine_missing_banner">Needle 2 is not ready. Tap to set it up.</string>
+    <string name="example_captures">Show my captures</string>
+    <string name="engine_missing_banner">Needle engine is not ready. Tap to set it up.</string>
 
-    <string name="section_engine">Needle 2 engine</string>
+    <!-- Settings Strings -->
+    <string name="section_permissions">Permissions</string>
+    <string name="five_controls">5 controls</string>
+    <string name="section_engine">Needle engine</string>
     <string name="download">Download</string>
     <string name="section_voice">Voice</string>
-    <string name="voice_input">Speech to text (voice input)</string>
+    <string name="voice_input">Speech to text</string>
+    <string name="voice_input_sub">Ambient voice recognition</string>
     <string name="spoken_replies">Read replies aloud</string>
+    <string name="spoken_replies_sub">Spoken assistant responses</string>
     <string name="section_shortcuts">Name shortcuts</string>
     <string name="shortcuts_detail">One per line, like mom = Amma or gallery = Photos. Works for contacts and apps.</string>
     <string name="shortcuts_hint">mom = Amma</string>
     <string name="save">Save</string>
     <string name="tile_label">Ask Remote</string>
-    <string name="access_popup">Test the pop-up</string>
+    <string name="access_popup">Voice overlay</string>
     <string name="recording_active">Recording audio</string>
     <string name="recording_paused">Recording paused</string>
     <string name="recording_finished">Recording finished</string>
@@ -38,7 +83,6 @@
     <string name="resume">Resume</string>
     <string name="stop">Stop</string>
     <string name="play">Play</string>
-    <string name="example_captures">Show my captures</string>
     <string name="section_access">Access</string>
     <string name="access_permissions">App permissions</string>
     <string name="access_brightness">Modify system settings</string>
@@ -54,4 +98,6 @@
     <string name="run_server">Run server</string>
     <string name="copy_details">Copy URL and token</string>
     <string name="copied">Copied. Keep the token private.</string>
+    <string name="section_history">Activity History</string>
+    <string name="no_history">No tool executions yet. Try a voice or quick command.</string>
 </resources>

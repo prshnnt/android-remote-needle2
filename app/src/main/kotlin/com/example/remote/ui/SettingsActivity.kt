@@ -6,12 +6,17 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateUtils
+import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
@@ -21,10 +26,11 @@ import com.example.remote.agent.RemoteRuntime
 import com.example.remote.engine.NeedleInstaller
 import com.example.remote.matching.AliasBook
 import com.example.remote.mcp.McpLocalhostClient
+import com.example.remote.media.ActivityEntry
 import com.example.remote.service.AssistDiagnostics
 import com.example.remote.service.DeviceControlAccessibilityService
 
-/** Engine download, device access and both MCP directions. */
+/** Permissions, voice toggles, live Activity History, Needle engine, and MCP controls. */
 class SettingsActivity : Activity() {
 
     private lateinit var runtime: RemoteRuntime
@@ -45,7 +51,7 @@ class SettingsActivity : Activity() {
 
         val tools = runtime.mcpClient.getCachedTools()
         findViewById<TextView>(R.id.tvMcpState).text =
-            if (tools.isEmpty()) "Not connected" else "Connected: ${tools.size} tools"
+            if (tools.isEmpty()) "Not connected" else "Connected · ${tools.size} tools"
     }
 
     override fun onResume() {
@@ -59,20 +65,37 @@ class SettingsActivity : Activity() {
     }
 
     private fun bindVoiceSwitches() {
+        val voiceState = findViewById<TextView>(R.id.tvVoiceInputState)
         findViewById<Switch>(R.id.switchVoiceInput).apply {
             isChecked = runtime.voice.inputEnabled
+            updateVoiceInputLabel(voiceState, isChecked)
             setOnCheckedChangeListener { _, checked ->
                 runtime.voice.inputEnabled = checked
+                updateVoiceInputLabel(voiceState, checked)
                 if (!checked) runtime.speaker.stop()
             }
         }
+
+        val repliesState = findViewById<TextView>(R.id.tvSpokenRepliesState)
         findViewById<Switch>(R.id.switchSpokenReplies).apply {
             isChecked = runtime.voice.repliesEnabled
+            updateSpokenRepliesLabel(repliesState, isChecked)
             setOnCheckedChangeListener { _, checked ->
                 runtime.voice.repliesEnabled = checked
+                updateSpokenRepliesLabel(repliesState, checked)
                 if (!checked) runtime.speaker.stop()
             }
         }
+    }
+
+    private fun updateVoiceInputLabel(label: TextView, enabled: Boolean) {
+        label.text = if (enabled) "Allowed · Ambient voice" else "Disabled · Voice off"
+        label.setTextColor(getColor(if (enabled) R.color.secondary else R.color.on_surface_variant))
+    }
+
+    private fun updateSpokenRepliesLabel(label: TextView, enabled: Boolean) {
+        label.text = if (enabled) "Enabled · Spoken responses" else "Muted · Text only"
+        label.setTextColor(getColor(if (enabled) R.color.secondary else R.color.on_surface_variant))
     }
 
     private fun bindShortcuts() {
@@ -86,7 +109,7 @@ class SettingsActivity : Activity() {
             // Speech hints include the shortcuts, so rebuild them.
             runtime.vocabulary.invalidate()
             Thread { runtime.vocabulary.refresh() }.start()
-            state.text = "Saved. " + shortcutSummary(text)
+            state.text = "Saved · " + shortcutSummary(text)
         }
     }
 
@@ -95,24 +118,49 @@ class SettingsActivity : Activity() {
         val ignored = text.lines().count { it.isNotBlank() } - saved
         return buildString {
             append(if (saved == 1) "1 shortcut" else "$saved shortcuts")
-            if (ignored > 0) append(", $ignored line(s) ignored. Write them as name = target.")
+            if (ignored > 0) append(", $ignored line(s) ignored (use name = target)")
         }
     }
 
     private fun refresh() {
         refreshEngine()
         refreshAccess()
+        refreshHistory()
         refreshServer()
     }
 
     private fun refreshEngine() {
         val status = runtime.installer.status()
         val downloading = runtime.installer.isDownloading
-        findViewById<TextView>(R.id.tvEngineState).text = when {
-            downloading -> "Downloading…"
-            status is NeedleInstaller.Status.Ready -> "Ready"
-            status is NeedleInstaller.Status.Incompatible -> "App is incompatible: ${status.reason}"
-            else -> "Not installed (about 15 MB)"
+        val stateTv = findViewById<TextView>(R.id.tvEngineState)
+        val badgeTv = findViewById<TextView>(R.id.tvEngineBadge)
+
+        when {
+            downloading -> {
+                stateTv.text = "Downloading…"
+                badgeTv.visibility = View.GONE
+            }
+            status is NeedleInstaller.Status.Ready -> {
+                stateTv.text = if (status.isNative) "In-process JNI · Zero-copy" else "Bundled CLI binary"
+                stateTv.setTextColor(getColor(R.color.secondary))
+                badgeTv.visibility = View.VISIBLE
+                badgeTv.text = "Ready"
+                badgeTv.setBackgroundResource(R.drawable.bg_badge_success)
+                badgeTv.setTextColor(getColor(R.color.on_secondary_container))
+            }
+            status is NeedleInstaller.Status.Incompatible -> {
+                stateTv.text = status.reason
+                stateTv.setTextColor(getColor(R.color.error))
+                badgeTv.visibility = View.VISIBLE
+                badgeTv.text = "Blocked"
+                badgeTv.setBackgroundResource(R.drawable.bg_badge_error)
+                badgeTv.setTextColor(getColor(R.color.on_error))
+            }
+            else -> {
+                stateTv.text = "Not installed (about 15 MB)"
+                stateTv.setTextColor(getColor(R.color.on_surface_variant))
+                badgeTv.visibility = View.GONE
+            }
         }
         findViewById<View>(R.id.btnDownload).visibility =
             if (downloading || status is NeedleInstaller.Status.Ready) View.GONE else View.VISIBLE
@@ -120,44 +168,71 @@ class SettingsActivity : Activity() {
 
     private fun refreshAccess() {
         val missing = AppPermissions.missing(this)
+        val permGranted = missing.isEmpty()
         row(
-            R.id.rowPermissions, R.string.access_permissions,
-            if (missing.isEmpty()) "All allowed" else "Missing: " + missing.joinToString { AppPermissions.label(it) },
-            R.string.allow
+            id = R.id.rowPermissions,
+            iconRes = R.drawable.ic_camera,
+            title = R.string.access_permissions,
+            state = if (permGranted) "Allowed · Camera, Contacts & Phone" else "Missing · " + missing.joinToString { AppPermissions.label(it) },
+            isAllowed = permGranted,
+            action = R.string.allow
         ) {
-            if (missing.isEmpty()) openAppDetails() else requestPermissions(missing, 1)
+            if (permGranted) openAppDetails() else requestPermissions(missing, 1)
         }
+
+        val canWrite = Settings.System.canWrite(this)
         row(
-            R.id.rowBrightness, R.string.access_brightness,
-            if (Settings.System.canWrite(this)) "Allowed" else "Needed for brightness",
-            R.string.open
+            id = R.id.rowBrightness,
+            iconRes = R.drawable.ic_settings,
+            title = R.string.access_brightness,
+            state = if (canWrite) "Allowed · System brightness" else "Needed for brightness control",
+            isAllowed = canWrite,
+            action = R.string.open
         ) {
             open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
         }
+
+        val a11yOn = DeviceControlAccessibilityService.instance != null
         row(
-            R.id.rowScreenshot, R.string.access_screenshot,
-            if (DeviceControlAccessibilityService.instance != null) "On" else "Off",
-            R.string.open
+            id = R.id.rowScreenshot,
+            iconRes = R.drawable.ic_open_in_new,
+            title = R.string.access_screenshot,
+            state = if (a11yOn) "Allowed · Screen capture active" else "Off · Enable accessibility service",
+            isAllowed = a11yOn,
+            action = R.string.open
         ) {
             open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        row(R.id.rowAssistant, R.string.access_assistant, assistantState(), R.string.open) {
+
+        val isDefaultAssist = isSelectedAssistant()
+        row(
+            id = R.id.rowAssistant,
+            iconRes = R.drawable.ic_check_circle,
+            title = R.string.access_assistant,
+            state = assistantState(isDefaultAssist),
+            isAllowed = isDefaultAssist,
+            action = R.string.open
+        ) {
             open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
         }
+
         row(
-            R.id.rowPopup, R.string.access_popup,
-            "Opens the same pop-up the Home gesture shows. There is also a Quick Settings tile called Ask Remote.",
-            R.string.open
+            id = R.id.rowPopup,
+            iconRes = R.drawable.ic_mic,
+            title = R.string.access_popup,
+            state = "Launch ambient voice overlay",
+            isAllowed = true,
+            action = R.string.open
         ) {
             startActivity(Intent(this, AssistActivity::class.java))
         }
     }
 
-    private fun assistantState(): String {
-        val head = if (isSelectedAssistant()) {
-            "Remote is your assistant."
+    private fun assistantState(selected: Boolean): String {
+        val head = if (selected) {
+            "Allowed · Active digital assistant"
         } else {
-            "Not set. Choose Remote as the digital assistant app."
+            "Not set · Choose Remote as assistant"
         }
         return head + "\n" + AssistDiagnostics.summary(this)
     }
@@ -170,14 +245,133 @@ class SettingsActivity : Activity() {
         return current != null && current.startsWith(packageName)
     }
 
-    private fun row(id: Int, title: Int, state: String, action: Int, onClick: () -> Unit) {
+    private fun row(
+        id: Int,
+        iconRes: Int,
+        title: Int,
+        state: String,
+        isAllowed: Boolean,
+        action: Int,
+        onClick: () -> Unit
+    ) {
         val row = findViewById<View>(id)
+        row.findViewById<ImageView>(R.id.rowIcon).apply {
+            setImageResource(iconRes)
+            imageTintList = ColorStateList.valueOf(
+                getColor(if (isAllowed) R.color.primary else R.color.on_surface_variant)
+            )
+        }
         row.findViewById<TextView>(R.id.rowTitle).setText(title)
-        row.findViewById<TextView>(R.id.rowState).text = state
+        row.findViewById<TextView>(R.id.rowState).apply {
+            text = state
+            setTextColor(getColor(if (isAllowed) R.color.secondary else R.color.on_surface_variant))
+        }
         row.findViewById<TextView>(R.id.rowAction).apply {
             setText(action)
             setOnClickListener { onClick() }
         }
+    }
+
+    private fun refreshHistory() {
+        val entries = runtime.activityLog.recent(10)
+        val total = runtime.activityLog.count()
+        findViewById<TextView>(R.id.tvHistoryCount).text =
+            if (total == 1) "1 execution" else "$total executions"
+
+        val emptyTv = findViewById<View>(R.id.tvNoHistory)
+        val container = findViewById<LinearLayout>(R.id.historyContainer)
+        container.removeAllViews()
+
+        if (entries.isEmpty()) {
+            emptyTv.visibility = View.VISIBLE
+            container.visibility = View.GONE
+            return
+        }
+
+        emptyTv.visibility = View.GONE
+        container.visibility = View.VISIBLE
+        for (entry in entries) {
+            container.addView(buildHistoryCard(entry))
+        }
+    }
+
+    private fun buildHistoryCard(entry: ActivityEntry): View {
+        val dp = resources.displayMetrics.density
+        fun px(value: Int) = (value * dp).toInt()
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_bubble_reply)
+            setPadding(px(16), px(16), px(16), px(16))
+        }
+
+        val iconView = ImageView(this).apply {
+            setBackgroundResource(R.drawable.bg_circle_icon_high)
+            setImageResource(iconForTool(entry.toolName))
+            imageTintList = ColorStateList.valueOf(
+                getColor(if (entry.isSuccess) R.color.primary else R.color.error)
+            )
+            setPadding(px(10), px(10), px(10), px(10))
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        }
+        card.addView(iconView, LinearLayout.LayoutParams(px(40), px(40)))
+
+        val textCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        textCol.addView(TextView(this).apply {
+            text = entry.title
+            setTextAppearance(R.style.TextAppearance_App_TitleMd)
+            maxLines = 1
+        })
+        val timeText = DateUtils.formatDateTime(
+            this,
+            entry.createdAt,
+            DateUtils.FORMAT_SHOW_TIME
+        )
+        val detailSnippet = entry.detail.replace('\n', ' ').trim().take(48)
+        textCol.addView(TextView(this).apply {
+            text = if (detailSnippet.isNotEmpty()) "$timeText · $detailSnippet" else timeText
+            setTextAppearance(R.style.TextAppearance_App_MonoSm)
+            maxLines = 1
+        })
+        val colLp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = px(12)
+            marginEnd = px(8)
+        }
+        card.addView(textCol, colLp)
+
+        val badge = TextView(this).apply {
+            text = entry.status
+            setTextAppearance(R.style.TextAppearance_App_LabelSm)
+            setPadding(px(12), px(4), px(12), px(4))
+            if (entry.isSuccess) {
+                setBackgroundResource(R.drawable.bg_badge_success)
+                setTextColor(getColor(R.color.on_secondary_container))
+            } else {
+                setBackgroundResource(R.drawable.bg_badge_error)
+                setTextColor(getColor(R.color.on_error))
+            }
+        }
+        card.addView(badge)
+
+        return card.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = px(12) }
+        }
+    }
+
+    private fun iconForTool(toolName: String): Int = when (toolName) {
+        "set_alarm", "set_timer" -> R.drawable.ic_alarm
+        "set_volume" -> R.drawable.ic_volume
+        "take_photo" -> R.drawable.ic_camera
+        "record_audio" -> R.drawable.ic_mic
+        "web_search" -> R.drawable.ic_search
+        "take_screenshot", "open_app", "open_gemini", "open_settings" -> R.drawable.ic_open_in_new
+        else -> R.drawable.ic_check_circle
     }
 
     private fun download() {
@@ -213,8 +407,8 @@ class SettingsActivity : Activity() {
             val result = runtime.mcpClient.connectAndListTools()
             runOnUiThread {
                 state.text = result.fold(
-                    onSuccess = { tools -> "Connected: ${tools.joinToString { it.name }}" },
-                    onFailure = { "Failed: ${it.message}" }
+                    onSuccess = { tools -> "Connected · ${tools.joinToString { it.name }}" },
+                    onFailure = { "Failed · ${it.message}" }
                 )
             }
         }.start()
