@@ -26,7 +26,7 @@ class SpeechInput(private val context: Context, private val listener: Listener) 
         get() = recognizer != null
 
     /** Returns false when no recogniser service is installed. */
-    fun start(): Boolean {
+    fun start(hints: List<String> = emptyList()): Boolean {
         stop()
         // Never use our own stub, which becomes the default once Remote is the assistant.
         val services = context.packageManager
@@ -81,6 +81,12 @@ class SpeechInput(private val context: Context, private val listener: Listener) 
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
                     .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    // Android 13+ lets the recogniser favour these names; older versions ignore it.
+                    .apply {
+                        if (hints.isNotEmpty()) {
+                            putStringArrayListExtra("android.speech.extra.BIASING_STRINGS", ArrayList(hints))
+                        }
+                    }
             )
         }
         return true

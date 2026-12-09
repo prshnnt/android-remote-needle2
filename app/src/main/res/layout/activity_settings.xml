@@ -118,6 +118,54 @@
                 <include
                     android:id="@+id/rowAssistant"
                     layout="@layout/row_setting" />
+
+                <include
+                    android:id="@+id/rowPopup"
+                    layout="@layout/row_setting" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.App.Card">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/section_shortcuts"
+                    android:textAppearance="@style/TextAppearance.App.Section" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/shortcuts_detail"
+                    android:textAppearance="@style/TextAppearance.App.Body" />
+
+                <EditText
+                    android:id="@+id/etAliases"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="top|start"
+                    android:hint="@string/shortcuts_hint"
+                    android:inputType="textMultiLine|textNoSuggestions"
+                    android:minHeight="112dp"
+                    android:padding="16dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvAliasState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.App.Body" />
+
+                <TextView
+                    android:id="@+id/btnSaveAliases"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/save" />
             </LinearLayout>
 
             <LinearLayout style="@style/Widget.App.Card">

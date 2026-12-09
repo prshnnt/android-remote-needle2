@@ -24,6 +24,21 @@
     <string name="section_voice">Voice</string>
     <string name="voice_input">Speech to text (voice input)</string>
     <string name="spoken_replies">Read replies aloud</string>
+    <string name="section_shortcuts">Name shortcuts</string>
+    <string name="shortcuts_detail">One per line, like mom = Amma or gallery = Photos. Works for contacts and apps.</string>
+    <string name="shortcuts_hint">mom = Amma</string>
+    <string name="save">Save</string>
+    <string name="tile_label">Ask Remote</string>
+    <string name="access_popup">Test the pop-up</string>
+    <string name="recording_active">Recording audio</string>
+    <string name="recording_paused">Recording paused</string>
+    <string name="recording_finished">Recording finished</string>
+    <string name="recording_hint">Pause or stop here, or say or type stop recording.</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="play">Play</string>
+    <string name="example_captures">Show my captures</string>
     <string name="section_access">Access</string>
     <string name="access_permissions">App permissions</string>
     <string name="access_brightness">Modify system settings</string>

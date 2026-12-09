@@ -19,7 +19,9 @@ class MainActivity : PromptActivity() {
 
         findViewById<View>(R.id.btnSettings).setOnClickListener { openAppSettings() }
         findViewById<View>(R.id.tvBanner).setOnClickListener { openAppSettings() }
-        for (id in intArrayOf(R.id.exampleVolume, R.id.exampleAlarm, R.id.exampleApp, R.id.exampleSearch)) {
+        for (id in intArrayOf(
+            R.id.exampleVolume, R.id.exampleAlarm, R.id.exampleApp, R.id.exampleSearch, R.id.exampleCaptures
+        )) {
             val chip = findViewById<TextView>(id)
             chip.setOnClickListener { submit(chip.text.toString()) }
         }

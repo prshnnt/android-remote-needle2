@@ -97,6 +97,11 @@
                     android:id="@+id/exampleSearch"
                     style="@style/Widget.App.Chip"
                     android:text="@string/example_search" />
+
+                <TextView
+                    android:id="@+id/exampleCaptures"
+                    style="@style/Widget.App.Chip"
+                    android:text="@string/example_captures" />
             </LinearLayout>
 
             <LinearLayout

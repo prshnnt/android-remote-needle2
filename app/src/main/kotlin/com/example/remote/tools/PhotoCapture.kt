@@ -8,7 +8,10 @@ import android.graphics.SurfaceTexture
 import android.hardware.Camera
 import android.os.Build
 import android.provider.MediaStore
+import com.example.remote.media.MediaItem
+import com.example.remote.media.MediaLog
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -18,7 +21,7 @@ import java.util.concurrent.TimeUnit
  */
 object PhotoCapture {
 
-    fun capture(context: Context, front: Boolean): String {
+    fun capture(context: Context, front: Boolean, log: MediaLog): String {
         var camera: Camera? = null
         var texture: SurfaceTexture? = null
         return try {
@@ -53,7 +56,7 @@ object PhotoCapture {
             })
             latch.await(8, TimeUnit.SECONDS)
             val bytes = jpeg ?: return "The camera did not return a picture."
-            save(context, bytes)
+            save(context, bytes, log)
         } catch (e: Exception) {
             "Could not take a photo: ${e.message}"
         } finally {
@@ -65,7 +68,7 @@ object PhotoCapture {
         }
     }
 
-    private fun save(context: Context, bytes: ByteArray): String {
+    private fun save(context: Context, bytes: ByteArray, log: MediaLog): String {
         val name = "remote_${System.currentTimeMillis()}.jpg"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
@@ -76,12 +79,36 @@ object PhotoCapture {
             val resolver = context.contentResolver
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                 ?: return "Could not save the photo."
-            val stream = resolver.openOutputStream(uri) ?: return "Could not save the photo."
-            stream.use { it.write(bytes) }
+            try {
+                val stream = resolver.openOutputStream(uri) ?: throw IllegalStateException("No output stream")
+                stream.use { it.write(bytes) }
+            } catch (e: Exception) {
+                resolver.delete(uri, null, null)
+                return "Could not save the photo: ${e.message}"
+            }
+            log.add(
+                MediaItem(
+                    id = UUID.randomUUID().toString(),
+                    kind = MediaItem.Kind.PHOTO,
+                    name = name,
+                    uri = uri.toString(),
+                    createdAt = System.currentTimeMillis()
+                )
+            )
             return "Photo saved to Pictures/Remote."
         }
         val file = File(context.getExternalFilesDir(null) ?: context.filesDir, name)
         file.writeBytes(bytes)
+        log.add(
+            MediaItem(
+                id = UUID.randomUUID().toString(),
+                kind = MediaItem.Kind.PHOTO,
+                name = name,
+                uri = "",
+                createdAt = System.currentTimeMillis(),
+                path = file.absolutePath
+            )
+        )
         return "Photo saved to ${file.absolutePath}."
     }
 }

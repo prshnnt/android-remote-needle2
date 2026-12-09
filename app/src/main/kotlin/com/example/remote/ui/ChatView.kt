@@ -20,6 +20,18 @@ class ChatView(
 
     fun addError(text: String) = add(text, R.drawable.bg_bubble_error, R.color.error_text, Gravity.START)
 
+    /** A full-width card, such as a recording in progress or a saved photo. */
+    fun addCard(card: View) {
+        val margin = (10 * messages.resources.displayMetrics.density).toInt()
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = margin }
+        emptyState.visibility = View.GONE
+        messages.addView(card, params)
+        scroll.post { scroll.smoothScrollTo(0, messages.bottom) }
+    }
+
     private fun add(text: String, background: Int, textColor: Int, side: Int) {
         val context = messages.context
         val density = context.resources.displayMetrics.density

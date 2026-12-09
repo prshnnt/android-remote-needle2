@@ -3,6 +3,8 @@ package com.example.remote.agent
 import com.example.remote.engine.NeedleEngine
 import com.example.remote.engine.ToolCall
 import com.example.remote.mcp.McpLocalhostClient
+import com.example.remote.media.MediaItem
+import com.example.remote.media.MediaLog
 import com.example.remote.tools.DeviceToolExecutor
 import com.example.remote.tools.ScreenLaunches
 import com.example.remote.tools.ToolCatalog
@@ -12,14 +14,17 @@ data class ExecutionReport(
     val message: String,
     val isError: Boolean = false,
     /** True when a tool brought another screen up. */
-    val openedScreen: Boolean = false
+    val openedScreen: Boolean = false,
+    /** Saved photos or recordings to show as cards under the reply. */
+    val media: List<MediaItem> = emptyList()
 )
 
-/** Turns a prompt into tool calls via Needle 2 and runs them on the device or MCP server. */
+/** Turns a prompt into tool calls and runs them on the device or MCP server. */
 class RemoteAgentController(
     private val engine: NeedleEngine,
     private val mcpClient: McpLocalhostClient,
-    private val deviceExecutor: DeviceToolExecutor
+    private val deviceExecutor: DeviceToolExecutor,
+    private val mediaLog: MediaLog
 ) {
 
     /**
@@ -27,22 +32,49 @@ class RemoteAgentController(
      * someone or reaches an external tool; returning false skips that call.
      */
     fun handlePrompt(prompt: String, confirm: (String) -> Boolean): ExecutionReport {
-        val result = engine.infer(prompt, ToolCatalog.withMcp(mcpClient.getCachedTools()))
-        result.error?.let { return ExecutionReport(it, isError = true) }
-        val calls = result.functionCalls.ifEmpty {
-            if (!Questions.isQuestion(prompt)) {
-                return ExecutionReport(result.reasoning.ifBlank { "I can't do that yet." })
+        val cleaned = PromptCleaner.clean(prompt)
+        val calls = QuickCommands.parse(cleaned)?.let { listOf(it) } ?: run {
+            val result = engine.infer(cleaned, ToolCatalog.withMcp(mcpClient.getCachedTools()))
+            result.error?.let { return ExecutionReport(it, isError = true) }
+            result.functionCalls.ifEmpty {
+                if (!Questions.isQuestion(cleaned)) {
+                    return ExecutionReport(result.reasoning.ifBlank { "I can't do that yet." })
+                }
+                listOf(ToolCall("web_search", JSONObject().put("query", cleaned)))
             }
-            listOf(ToolCall("web_search", JSONObject().put("query", prompt)))
         }
+
         val launchesBefore = ScreenLaunches.count
-        val message = calls.joinToString("\n") { run(it, confirm) }
-        return ExecutionReport(message, openedScreen = ScreenLaunches.count != launchesBefore)
+        val media = mutableListOf<MediaItem>()
+        val message = calls.joinToString("\n") { call ->
+            if (call.name == QuickCommands.LIST_CAPTURES) listCaptures(call, media) else run(call, confirm)
+        }
+        return ExecutionReport(
+            message,
+            openedScreen = ScreenLaunches.count != launchesBefore,
+            media = media
+        )
+    }
+
+    private fun listCaptures(call: ToolCall, into: MutableList<MediaItem>): String {
+        val (kind, noun) = when (call.arguments.optString("kind")) {
+            "audio" -> MediaItem.Kind.AUDIO to "recordings"
+            "photo" -> MediaItem.Kind.PHOTO to "photos"
+            else -> null to "recordings and photos"
+        }
+        val items = mediaLog.recent(kind, LIST_LIMIT)
+        if (items.isEmpty()) return "No $noun made with Remote yet."
+        into.addAll(items)
+        return "Your latest $noun made with Remote, newest last:"
     }
 
     private fun run(call: ToolCall, confirm: (String) -> Boolean): String {
         val isMcp = call.name !in ToolCatalog.names && mcpClient.hasTool(call.name)
-        val question = confirmationFor(call, isMcp)
+        val question = if (isMcp) {
+            "Run MCP tool ${call.name} with ${call.arguments}?"
+        } else {
+            deviceExecutor.confirmation(call.name, call.arguments)
+        }
         if (question != null && !confirm(question)) return "Cancelled ${call.name}."
 
         if (!isMcp) return deviceExecutor.execute(call.name, call.arguments)
@@ -52,11 +84,7 @@ class RemoteAgentController(
         )
     }
 
-    private fun confirmationFor(call: ToolCall, isMcp: Boolean): String? = when {
-        isMcp -> "Run MCP tool ${call.name} with ${call.arguments}?"
-        call.name == "send_sms" ->
-            "Send SMS to ${call.arguments.optString("recipient")}:\n\n${call.arguments.optString("message")}"
-        call.name == "call_contact" -> "Call ${call.arguments.optString("target")}?"
-        else -> null
+    private companion object {
+        const val LIST_LIMIT = 20
     }
 }

@@ -3,6 +3,9 @@ package com.example.remote.agent
 import android.content.Context
 import com.example.remote.engine.NeedleEngine
 import com.example.remote.engine.NeedleInstaller
+import com.example.remote.matching.AliasStore
+import com.example.remote.media.MediaLog
+import com.example.remote.speech.SpeechVocabulary
 import com.example.remote.mcp.McpLocalhostClient
 import com.example.remote.mcp.McpLocalhostServer
 import com.example.remote.mcp.McpProtocol
@@ -19,13 +22,16 @@ class RemoteRuntime private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("remote", Context.MODE_PRIVATE)
 
     val installer = NeedleInstaller(context)
-    val executor = DeviceToolExecutor(context)
+    val aliases = AliasStore(prefs)
+    val mediaLog = MediaLog(context)
+    val executor = DeviceToolExecutor(context, aliases, mediaLog)
+    val vocabulary = SpeechVocabulary(context, aliases)
     val speaker = Speaker(context)
     val voice = VoiceSettings(prefs)
     val mcpClient = McpLocalhostClient(
         prefs.getString("mcp_url", null) ?: McpLocalhostClient.DEFAULT_ENDPOINT
     )
-    val controller = RemoteAgentController(NeedleEngine(installer), mcpClient, executor)
+    val controller = RemoteAgentController(NeedleEngine(installer), mcpClient, executor, mediaLog)
 
     val serverToken: String = prefs.getString("server_token", null)
         ?: UUID.randomUUID().toString().replace("-", "").also {

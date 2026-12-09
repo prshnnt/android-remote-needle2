@@ -19,7 +19,9 @@ import android.widget.Toast
 import com.example.remote.R
 import com.example.remote.agent.RemoteRuntime
 import com.example.remote.engine.NeedleInstaller
+import com.example.remote.matching.AliasBook
 import com.example.remote.mcp.McpLocalhostClient
+import com.example.remote.service.AssistDiagnostics
 import com.example.remote.service.DeviceControlAccessibilityService
 
 /** Engine download, device access and both MCP directions. */
@@ -35,6 +37,7 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<View>(R.id.btnDownload).setOnClickListener { download() }
         bindVoiceSwitches()
+        bindShortcuts()
         findViewById<EditText>(R.id.etMcpUrl).setText(runtime.mcpClient.endpointUrl)
         findViewById<View>(R.id.btnConnect).setOnClickListener { connectMcp() }
         findViewById<Switch>(R.id.switchServer).setOnCheckedChangeListener { _, checked -> setServer(checked) }
@@ -69,6 +72,30 @@ class SettingsActivity : Activity() {
                 runtime.voice.repliesEnabled = checked
                 if (!checked) runtime.speaker.stop()
             }
+        }
+    }
+
+    private fun bindShortcuts() {
+        val input = findViewById<EditText>(R.id.etAliases)
+        val state = findViewById<TextView>(R.id.tvAliasState)
+        input.setText(runtime.aliases.text)
+        state.text = shortcutSummary(runtime.aliases.text)
+        findViewById<View>(R.id.btnSaveAliases).setOnClickListener {
+            val text = input.text.toString()
+            runtime.aliases.text = text
+            // Speech hints include the shortcuts, so rebuild them.
+            runtime.vocabulary.invalidate()
+            Thread { runtime.vocabulary.refresh() }.start()
+            state.text = "Saved. " + shortcutSummary(text)
+        }
+    }
+
+    private fun shortcutSummary(text: String): String {
+        val saved = AliasBook.pairs(text).size
+        val ignored = text.lines().count { it.isNotBlank() } - saved
+        return buildString {
+            append(if (saved == 1) "1 shortcut" else "$saved shortcuts")
+            if (ignored > 0) append(", $ignored line(s) ignored. Write them as name = target.")
         }
     }
 
@@ -117,12 +144,30 @@ class SettingsActivity : Activity() {
         row(R.id.rowAssistant, R.string.access_assistant, assistantState(), R.string.open) {
             open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
         }
+        row(
+            R.id.rowPopup, R.string.access_popup,
+            "Opens the same pop-up the Home gesture shows. There is also a Quick Settings tile called Ask Remote.",
+            R.string.open
+        ) {
+            startActivity(Intent(this, AssistActivity::class.java))
+        }
     }
 
     private fun assistantState(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "Choose Remote to use the Home gesture"
-        val roles = getSystemService(RoleManager::class.java)
-        return if (roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)) "Remote is your assistant" else "Not set"
+        val head = if (isSelectedAssistant()) {
+            "Remote is your assistant."
+        } else {
+            "Not set. Choose Remote as the digital assistant app."
+        }
+        return head + "\n" + AssistDiagnostics.summary(this)
+    }
+
+    private fun isSelectedAssistant(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        }
+        val current = Settings.Secure.getString(contentResolver, "voice_interaction_service")
+        return current != null && current.startsWith(packageName)
     }
 
     private fun row(id: Int, title: Int, state: String, action: Int, onClick: () -> Unit) {

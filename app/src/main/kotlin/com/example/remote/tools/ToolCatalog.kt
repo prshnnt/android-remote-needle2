@@ -38,8 +38,11 @@ object ToolCatalog {
         )
         .put(
             tool(
-                "record_audio", "Start or stop recording audio with the microphone",
-                mapOf("action" to choice("Whether to start or stop recording", "start", "stop")), "action"
+                "record_audio", "Start, pause, resume or stop recording audio with the microphone",
+                mapOf(
+                    "action" to choice("What to do with the recording", "start", "pause", "resume", "stop")
+                ),
+                "action"
             )
         )
         .put(

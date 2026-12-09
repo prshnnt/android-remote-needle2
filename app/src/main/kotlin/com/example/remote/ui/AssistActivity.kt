@@ -5,9 +5,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import com.example.remote.MainActivity
 import com.example.remote.R
 import com.example.remote.agent.ExecutionReport
+import com.example.remote.service.AssistSessionHolder
 
 /** The bottom pop-up shown over other apps by the assistant gesture. Listens as soon as it opens. */
 class AssistActivity : PromptActivity() {
@@ -19,6 +21,7 @@ class AssistActivity : PromptActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Toast.makeText(this,"assistant",1000).show()
         setContentView(R.layout.activity_assist)
         bindPromptViews()
 
@@ -109,6 +112,8 @@ class AssistActivity : PromptActivity() {
     override fun onDestroy() {
         onVoiceSessionFinished()
         window.decorView.removeCallbacks(dismiss)
+        // Let Android know the assistant is done, now that the pop-up has closed.
+        AssistSessionHolder.hide()
         super.onDestroy()
     }
 

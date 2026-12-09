@@ -13,38 +13,59 @@ import android.widget.TextView
 import com.example.remote.R
 import com.example.remote.agent.ExecutionReport
 import com.example.remote.agent.RemoteRuntime
+import com.example.remote.media.MediaItem
 import com.example.remote.speech.SpeechInput
+import com.example.remote.tools.AudioRecorderManager
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
  * Behaviour shared by the full screen and the assistant pop-up: typing, speaking,
- * running prompts and confirming actions. Layouts must contain the ids used by [bindPromptViews].
+ * running prompts, confirming actions, and showing recordings and photos in the chat.
+ * Layouts must contain the ids used by [bindPromptViews].
  */
 abstract class PromptActivity : Activity(), SpeechInput.Listener {
 
     protected lateinit var runtime: RemoteRuntime
     private lateinit var speech: SpeechInput
     private lateinit var chat: ChatView
+    private lateinit var cards: MediaCards
     private lateinit var etPrompt: EditText
     private lateinit var tvStatus: TextView
     private lateinit var btnMic: ImageButton
     private val worker = Executors.newSingleThreadExecutor()
     private var runningPrompts = 0
     private var listenAfterPermission = false
+
+    /** The recording was paused so the microphone could hear a command. */
+    private var voicePausedRecording = false
+    private var recordingCard: RecordingCard? = null
+
+    /** Files already shown as cards here, so history is not dumped into a new chat. */
+    private val shownMedia = HashSet<String>()
     private val screenshotHook: () -> Unit = { runOnUiThread { moveTaskToBack(true) } }
+    private val recorderListener: (AudioRecorderManager.State) -> Unit = { runOnUiThread { syncRecordingCard() } }
+    private val mediaListener: (MediaItem) -> Unit = { item -> runOnUiThread { showNewMedia(item) } }
 
     /** Call after setContentView. */
     protected fun bindPromptViews() {
         runtime = RemoteRuntime.get(this)
         speech = SpeechInput(this, this)
         chat = ChatView(findViewById(R.id.scrollChat), findViewById(R.id.messages), findViewById(R.id.emptyState))
+        cards = MediaCards(this, runtime.executor.capture)
         etPrompt = findViewById(R.id.etPrompt)
         tvStatus = findViewById(R.id.tvStatus)
         btnMic = findViewById(R.id.btnMic)
+        runtime.mediaLog.all().forEach { shownMedia.add(it.id) }
 
-        btnMic.setOnClickListener { if (speech.isListening) speech.stop() else listen() }
+        btnMic.setOnClickListener {
+            if (speech.isListening) {
+                stopListening()
+            } else {
+                listen()
+            }
+        }
         findViewById<View>(R.id.btnSend).setOnClickListener { submitTyped() }
         etPrompt.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEND) {
@@ -69,11 +90,27 @@ abstract class PromptActivity : Activity(), SpeechInput.Listener {
         super.onResume()
         runtime.executor.capture.beforeScreenshot = screenshotHook
         btnMic.visibility = if (runtime.voice.inputEnabled) View.VISIBLE else View.GONE
+        // Contact and app names for the recogniser; quick when already fresh.
+        Thread { runtime.vocabulary.refresh() }.start()
+
+        runtime.executor.capture.recorder.addListener(recorderListener)
+        runtime.mediaLog.addListener(mediaListener)
+        syncRecordingCard()
+        // Anything saved while this screen was away, for example a recording stopped from the notification.
+        for (item in runtime.mediaLog.all()) showNewMedia(item)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        runtime.executor.capture.recorder.removeListener(recorderListener)
+        runtime.mediaLog.removeListener(mediaListener)
     }
 
     override fun onStop() {
         super.onStop()
         speech.stop()
+        AudioPlayback.stop()
+        resumeVoicePause()
     }
 
     override fun onDestroy() {
@@ -108,12 +145,21 @@ abstract class PromptActivity : Activity(), SpeechInput.Listener {
 
     override fun onSpeechText(text: String) {
         onVoiceSessionFinished()
+        // The recording stays paused until the command has run, so it never records the command's side effects.
         submit(text)
     }
 
     override fun onSpeechError(message: String) {
         onVoiceSessionFinished()
-        chat.addError(message)
+        resumeVoicePause()
+        val recording = runtime.executor.capture.recorder.state != AudioRecorderManager.State.IDLE
+        chat.addError(
+            if (recording) {
+                "$message The microphone may be busy with the recording. Use the card's buttons or type the command."
+            } else {
+                message
+            }
+        )
     }
 
     protected fun listen() {
@@ -124,8 +170,11 @@ abstract class PromptActivity : Activity(), SpeechInput.Listener {
             return
         }
         runtime.speaker.stop()
-        if (!speech.start()) {
+        // Two things cannot use the microphone at once, so a recording waits while the command is heard.
+        if (runtime.executor.capture.pauseForVoice()) voicePausedRecording = true
+        if (!speech.start(runtime.vocabulary.hints())) {
             onVoiceSessionFinished()
+            resumeVoicePause()
             chat.addError("No speech recogniser found. Install or enable the Google app.")
             return
         }
@@ -135,6 +184,14 @@ abstract class PromptActivity : Activity(), SpeechInput.Listener {
     protected fun stopListening() {
         speech.stop()
         onVoiceSessionFinished()
+        resumeVoicePause()
+    }
+
+    /** Continues a recording that was only paused to listen. A pause the user chose stays paused. */
+    private fun resumeVoicePause() {
+        if (!voicePausedRecording) return
+        voicePausedRecording = false
+        runtime.executor.capture.resumeAfterVoice()
     }
 
     private fun submitTyped() {
@@ -161,9 +218,37 @@ abstract class PromptActivity : Activity(), SpeechInput.Listener {
                 runningPrompts--
                 showStatus(null)
                 if (report.isError) chat.addError(report.message) else chat.addReply(report.message)
+                for (item in report.media) chat.addCard(cards.file(item))
+                resumeVoicePause()
                 onReport(report)
             }
         }
+    }
+
+    /** Shows the live recording card while a recording exists, and updates or retires it. */
+    private fun syncRecordingCard() {
+        if (isDestroyed) return
+        val state = runtime.executor.capture.recorder.state
+        var card = recordingCard
+        if (state != AudioRecorderManager.State.IDLE && card == null) {
+            card = cards.recording(::stopRecordingFromCard)
+            recordingCard = card
+            chat.addCard(card.view)
+        }
+        card?.render(state)
+        if (state == AudioRecorderManager.State.IDLE) recordingCard = null
+    }
+
+    private fun stopRecordingFromCard() {
+        Thread {
+            val message = runtime.executor.capture.stopRecording()
+            runOnUiThread { if (!isDestroyed) chat.addReply(message) }
+        }.start()
+    }
+
+    private fun showNewMedia(item: MediaItem) {
+        if (isDestroyed) return
+        if (shownMedia.add(item.id)) chat.addCard(cards.file(item))
     }
 
     private fun showStatus(speechStatus: String?) {

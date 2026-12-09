@@ -4,11 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
+import com.example.remote.matching.AliasStore
+import com.example.remote.matching.AppAlias
+import com.example.remote.matching.BuiltInAliases
 import org.json.JSONObject
 import java.util.Locale
 
 /** Things handed to another app: alarms, timers, app launches and web search. */
-class LaunchActions(private val context: Context) {
+class LaunchActions(private val context: Context, private val aliases: AliasStore) {
 
     fun alarm(args: JSONObject): String {
         val hour = args.optInt("hour", -1)
@@ -50,24 +53,53 @@ class LaunchActions(private val context: Context) {
         return "Gemini app not found, opening the Google app."
     }
 
+    /**
+     * Order: the user's own shortcut, an app with exactly that name, the phone's default app for
+     * everyday names like "gallery", then the closest label.
+     */
     fun app(args: JSONObject): String {
-        val query = args.optString("app_name").trim()
-        if (query.isBlank()) return "Which app should I open?"
+        val spoken = args.optString("app_name").trim()
+        if (spoken.isBlank()) return "Which app should I open?"
 
-        val packages = context.packageManager
-        val apps = packages.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-        ).map { it.loadLabel(packages).toString() to it.activityInfo.packageName }
+        val query = AppMatcher.clean(aliases.book().userTarget(spoken) ?: spoken)
+        val apps = InstalledApps.launchable(context)
+        val labels = apps.map { it.first }
 
-        val index = AppMatcher.bestMatch(query, apps.map { it.first })
-        if (index >= 0) {
-            val intent = packages.getLaunchIntentForPackage(apps[index].second)
-            if (intent != null) {
-                context.launchExternal(intent)
-                return "Opening ${apps[index].first}."
+        fun openAt(index: Int): String? {
+            val intent = context.packageManager.getLaunchIntentForPackage(apps[index].second) ?: return null
+            context.launchExternal(intent)
+            return "Opening ${apps[index].first}."
+        }
+
+        val exact = AppMatcher.exactIndex(query, labels)
+        if (exact >= 0) openAt(exact)?.let { return it }
+
+        BuiltInAliases.appFor(query)?.let { alias ->
+            defaultApp(alias)?.let { return it }
+            for (label in alias.labels) {
+                val index = AppMatcher.exactIndex(label, labels)
+                if (index >= 0) openAt(index)?.let { return it }
             }
         }
-        return "Could not find an app called $query."
+
+        val best = AppMatcher.bestMatch(query, labels)
+        if (best >= 0) openAt(best)?.let { return it }
+        return "Could not find an app called $spoken."
+    }
+
+    /** Opens the phone's default app of this kind, unless several apps compete for it. */
+    private fun defaultApp(alias: AppAlias): String? {
+        val packages = context.packageManager
+        val intent = when {
+            alias.category != null -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, alias.category)
+            alias.action != null -> Intent(alias.action)
+            else -> return null
+        }
+        val info = packages.resolveActivity(intent.selector ?: intent, 0)?.activityInfo ?: return null
+        // "android" is the chooser: no default has been picked, so fall back to names.
+        if (info.packageName == "android") return null
+        context.launchExternal(intent)
+        return "Opening ${info.loadLabel(packages)}."
     }
 
     fun webSearch(args: JSONObject): String {
