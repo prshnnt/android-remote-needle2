@@ -2,16 +2,11 @@ name: Build and Release APK
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
-  release:
-    types: [published, created]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Release tag (e.g. v1.0.0)'
-        required: false
-        default: ''
 
 permissions:
   contents: write
@@ -30,125 +25,27 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Kotlin compiler if needed
-        run: |
-          if ! command -v kotlinc >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y kotlin
-          fi
-
-      - name: Build Android APK
-        id: build_apk
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          mkdir -p dist build/apk_work/res_compiled build/apk_work/classes
-
-          if [ -f "build.gradle" ] || [ -f "build.gradle.kts" ] || [ -f "app/build.gradle" ] || [ -f "app/build.gradle.kts" ]; then
-            chmod +x ./gradlew || true
-            if [ -x ./gradlew ]; then
-              ./gradlew assembleRelease assembleDebug
-            else
-              gradle assembleRelease assembleDebug
-            fi
-            RELEASE_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-            cp "$RELEASE_APK" dist/remote-release.apk
-            echo "apk_ready=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          PLATFORM_JAR=$(find "$ANDROID_HOME/platforms" -name "android.jar" | sort -V | tail -n 1)
-          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* 2>/dev/null | sort -V | tail -n 1)
-          AAPT2="$BUILD_TOOLS_DIR/aapt2"
-          D8="$BUILD_TOOLS_DIR/d8"
-          ZIPALIGN="$BUILD_TOOLS_DIR/zipalign"
-          APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
-
-          if [ -z "$PLATFORM_JAR" ] || [ -z "$AAPT2" ] || [ -z "$D8" ] || [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
-            echo "Missing required Android SDK or build-tools components"
-            exit 1
-          fi
-
-          # 1. Compile resources
-          shopt -s globstar nullglob
-          RES_FILES=(app/src/main/res/**)
-          if [ ${#RES_FILES[@]} -gt 0 ]; then
-            "$AAPT2" compile --dir app/src/main/res -o build/apk_work/compiled_res.zip
-            "$AAPT2" link \
-              -I "$PLATFORM_JAR" \
-              --manifest app/src/main/AndroidManifest.xml \
-              -R build/apk_work/compiled_res.zip \
-              --auto-add-overlay \
-              --java build/apk_work/gen \
-              -o build/apk_work/linked.apk
-          else
-            "$AAPT2" link \
-              -I "$PLATFORM_JAR" \
-              --manifest app/src/main/AndroidManifest.xml \
-              --java build/apk_work/gen \
-              -o build/apk_work/linked.apk
-          fi
-
-          # 2. Compile Kotlin & Java sources
-          KT_FILES=(app/src/main/kotlin/**/*.kt app/src/main/java/**/*.kt)
-          JAVA_FILES=(app/src/main/java/**/*.java build/apk_work/gen/**/*.java)
-
-          if [ ${#JAVA_FILES[@]} -gt 0 ]; then
-            javac -source 1.8 -target 1.8 -cp "$PLATFORM_JAR" -d build/apk_work/classes "${JAVA_FILES[@]}"
-          fi
-
-          if [ ${#KT_FILES[@]} -gt 0 ]; then
-            CP="$PLATFORM_JAR:build/apk_work/classes"
-            kotlinc -jvm-target 1.8 -cp "$CP" -d build/apk_work/classes "${KT_FILES[@]}"
-          fi
-
-          # 3. Convert classes to DEX and package APK
-          CLASS_FILES=(build/apk_work/classes/**/*.class)
-          if [ ${#CLASS_FILES[@]} -gt 0 ]; then
-            "$D8" --min-api 26 --lib "$PLATFORM_JAR" --output build/apk_work/dex "${CLASS_FILES[@]}"
-            cp build/apk_work/linked.apk build/apk_work/unsigned.apk
-            (cd build/apk_work/dex && zip -q -u ../unsigned.apk classes*.dex)
-          else
-            cp build/apk_work/linked.apk build/apk_work/unsigned.apk
-          fi
-
-          if [ -d "app/src/main/assets" ] && [ -n "$(ls -A app/src/main/assets 2>/dev/null)" ]; then
-            (cd app/src/main && zip -q -r "$OLDPWD/build/apk_work/unsigned.apk" assets)
-          fi
-
-          if [ -d "app/src/main/jniLibs" ] && [ -n "$(ls -A app/src/main/jniLibs 2>/dev/null)" ]; then
-            (cd app/src/main && zip -q -r "$OLDPWD/build/apk_work/unsigned.apk" lib)
-          fi
-
-          "$ZIPALIGN" -p -f 4 build/apk_work/unsigned.apk build/apk_work/aligned.apk
-
-          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > build/apk_work/release.jks
-            "$APKSIGNER" sign \
-              --ks build/apk_work/release.jks \
-              --ks-key-pass "env:KEY_PASSWORD" \
-              --ks-pass "env:KEYSTORE_PASSWORD" \
-              --ks-key-alias "$KEY_ALIAS" \
-              --out dist/remote-release.apk \
-              build/apk_work/aligned.apk
-            rm -f build/apk_work/release.jks
-          else
-            cp build/apk_work/aligned.apk dist/remote-release.apk
-          fi
-
-          ls -lh dist/
-          echo "apk_ready=true" >> "$GITHUB_OUTPUT"
-
-      - name: Upload APK to GitHub Release
-        if: steps.build_apk.outputs.apk_ready == 'true' && (github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || inputs.tag != '')
-        uses: softprops/action-gh-release@v2
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
         with:
-          tag_name: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
-          files: dist/*
+          gradle-version: '8.4'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Update Latest Release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: latest
+          name: Latest Build
+          files: app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
