@@ -150,11 +150,6 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/greeting" />
 
-                            <TextView
-                                style="@style/TextAppearance.App.MonoSm"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Needle 3 · In-process" />
                         </LinearLayout>
 
                         <TextView

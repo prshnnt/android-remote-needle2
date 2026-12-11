@@ -68,14 +68,6 @@
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
-                <TextView
-                    android:id="@+id/tvToolCount"
-                    style="@style/TextAppearance.App.MonoSm"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:text="Needle 3" />
-
                 <ImageButton
                     android:id="@+id/btnExpand"
                     android:layout_width="36dp"
